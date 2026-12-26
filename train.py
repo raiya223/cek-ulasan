@@ -13,12 +13,16 @@ def load(n):
     return [r[0] for r in rows], [r[1] for r in rows]
 
 (Xtr, ytr), (Xte, yte) = load("train"), load("test")
-vec = TfidfVectorizer(ngram_range=(1, 2), max_features=8000, min_df=2, sublinear_tf=True)
+vec = TfidfVectorizer(ngram_range=(1, 2), max_features=20000, min_df=2, sublinear_tf=True)
 A = vec.fit_transform(Xtr).astype(np.float32)
 B = vec.transform(Xte).toarray().astype(np.float32)
 # early_stopping menahan overfitting
 clf = MLPClassifier((64,), alpha=1e-3, early_stopping=True, n_iter_no_change=4, random_state=42)
-clf.fit(A, ytr)
+# kelas netral paling sedikit, jadi datanya digandakan 3x (hanya data latih)
+idx = np.arange(len(ytr))
+net = np.where(np.array(ytr) == "neutral")[0]
+idx = np.concatenate([idx, net, net])
+clf.fit(A[idx], np.array(ytr)[idx])
 
 os.makedirs("model", exist_ok=True)
 onx = convert_sklearn(clf, initial_types=[("x", FloatTensorType([None, B.shape[1]]))],
